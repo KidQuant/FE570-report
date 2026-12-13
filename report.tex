@@ -1,0 +1,91 @@
+documentclass[
+10pt,
+paper=A4,
+twoside=true,
+openright,
+chapterprefix=true,
+headings=normal,
+titlepage=on,
+captions=tableabove,
+draft=false,
+]{report}
+
+\author{Andre Sealy}
+
+\usepackage{amsmath, amsfonts, amssymb, amsthm}
+\usepackage{tikz}
+\usetikzlibrary{matrix,positioning}
+\tikzset{bullet/.style={circle,fill,inner sep=2pt}}
+\usepackage{braket}
+\usepackage{bbold}
+\usepackage[margin=1.0in]{geometry}
+\usepackage{mathtools}
+\usepackage{xfrac}
+\usepackage{xcolor}
+\newcommand{\lam}{$\lambda$}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.18}
+\tikzset{My Style/.style={samples=100, thick}}
+\usepackage{graphicx}
+\usepackage{subcaption}
+\usepackage{setspace}
+\usepackage{tabularx}
+\usepackage{enumerate}
+\usepackage{array}
+\usepackage{listings}
+\usepackage[official]{eurosym}
+\usepackage[shortlabels]{enumitem}
+\usepackage{booktabs}
+\usepackage{floatrow}
+\floatsetup[table]{capposition=top}
+\usepackage{appendix}
+
+% HYPERREF (load before biblatex)
+\usepackage{hyperref}
+\hypersetup{
+  colorlinks,
+  linkcolor={red!50!black},
+  citecolor={blue!50!black},
+  urlcolor={blue!80!black}
+}
+
+% Recommended with biblatex
+\usepackage{csquotes}
+
+% ===== Chicago author–date bibliography =====
+\usepackage[authordate,backend=biber]{biblatex-chicago}
+\addbibresource{references.bib}
+% ============================================
+
+\makeatletter
+\def\amsbb{\use@mathgroup \M@U \symAMSb}
+\makeatother
+
+\onehalfspacing
+
+\begin{document}
+
+  \pagestyle{empty}
+  \input{content/titlepages}
+  \cleardoublepage
+  \tableofcontents
+  \cleardoublepage
+  \input{content/abstract}
+  \cleardoublepage
+
+  \input{content/bar-sampling.tex}
+  % \input{content/chapter-two}
+  \cleardoublepage
+  % \input{content/chapter-three}
+  \cleardoublepage
+
+  % ---- Chicago bibliography ----
+  \printbibliography
+  % ------------------------------
+
+  \cleardoublepage
+  \input{content/appendix_a.tex}
+  \cleardoublepage
+  \input{content/appendix_b.tex}
+
+\end{document}

@@ -1,0 +1,58 @@
+% !TEX root = ../thesis-example.tex
+%
+\chapter{Bar Sampling}
+\captionsetup[figure]{font=large}
+
+Bar sampling turns a stream of individual trades into a series of observations called bars. The summarized trades include the open, high, low, close, and volume; this is also denoted as OHLCV. For example, a one-minute bar ends at the end of the minute, and a volume bar ends when enough shares have traded. In high-frequency trading, a busy minute and a quiet minute can mean the difference between large and small volumes. As such, bar sampling makes millions of trades manageable for analysis and modeling.
+
+The question we ask is: if we choose a sampling threshold of a certain number of bars per day, how well does it hold up when trading activity changes? For this analysis, we use the trading intervals from March 2nd, 2020, to March 13th, 2020 during regular trading hours, which account for a total of $1,996,219$ over a $10$-day period. We include both tick- and volume-based imbalance sampling; a buy-initiated trade contributes $+1$, and a sell-initiated trade contributes $-1$. Shares weight a volume-imbalance bar contribution; for example, a purchase of $600$ shares and a sell of $400$ shares count as $1,000$ shares toward a regular volume bar, but only $+200$ shares toward the volume-imbalance bar. Heavy buy-imbalanced trading can therefore close volume bars quickly without closing imbalance bars quickly.
+
+\begin{table}[H]
+    \centering
+    \caption{Candidate Thresholds for Financial Data Sampling}
+    \label{tab:bar_thresholds}
+
+    \renewcommand{\arraystretch}{1.5}
+    \small
+
+    \begin{tabularx}{\textwidth}{
+        @{}
+        l
+        >{\raggedright\arraybackslash}X
+        >{\raggedright\arraybackslash}X
+        @{}
+    }
+        \toprule
+        \textbf{Bar Type} &
+        \textbf{Candidates} &
+        \textbf{What the Threshold Means} \\
+        \midrule
+
+        Time &
+        1, 2, 5, 10 &
+        Group trades into windows of that many minutes. \\
+        \addlinespace
+
+        Tick &
+        145, 289, 578, 1,156 &
+        Close a bar after that many trades. Here, a 
+        \textit{tick} is a trade, not a price change. \\
+        \addlinespace
+
+        Volume &
+        10,922; 21,845; 43,690; 87,379 &
+        Close a bar when cumulative shares traded 
+        reach the threshold. \\
+        \addlinespace
+
+        Dollar &
+        \$3,040,124; \$6,080,248; \$12,160,497; 
+        \$24,320,993 &
+        Close a bar when cumulative trade value---price 
+        times shares, summed across trades---reaches 
+        the threshold. \\
+
+        \bottomrule
+    \end{tabularx}
+\end{table}
+
