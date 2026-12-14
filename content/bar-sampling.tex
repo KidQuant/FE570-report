@@ -5,7 +5,8 @@
 
 Bar sampling turns a stream of individual trades into a series of observations called bars. The summarized trades include the open, high, low, close, and volume; this is also denoted as OHLCV. For example, a one-minute bar ends at the end of the minute, and a volume bar ends when enough shares have traded. In high-frequency trading, a busy minute and a quiet minute can mean the difference between large and small volumes. As such, bar sampling makes millions of trades manageable for analysis and modeling.
 
-The question we ask is: if we choose a sampling threshold of a certain number of bars per day, how well does it hold up when trading activity changes? For this analysis, we use the trading intervals from March 2nd, 2020, to March 13th, 2020 during regular trading hours, which account for a total of $1,996,219$ over a $10$-day period. We include both tick- and volume-based imbalance sampling; a buy-initiated trade contributes $+1$, and a sell-initiated trade contributes $-1$. Shares weight a volume-imbalance bar contribution; for example, a purchase of $600$ shares and a sell of $400$ shares count as $1,000$ shares toward a regular volume bar, but only $+200$ shares toward the volume-imbalance bar. Heavy buy-imbalanced trading can therefore close volume bars quickly without closing imbalance bars quickly.
+The question we ask is: if we choose a sampling threshold of 500 bars per day, how well does it hold up when trading activity changes? For this analysis, we use the trading intervals from March 2nd, 2020, to March 13th, 2020 during regular trading hours, which account for a total of $1,996,219$ over a $10$-day period. We include both tick- and volume-based imbalance sampling; a buy-initiated trade contributes $+1$, and a sell-initiated trade contributes $-1$. Shares weight a volume-imbalance bar contribution; for example, a purchase of $600$ shares and a sell of $400$ shares count as $1,000$ shares toward a regular volume bar, but only $+200$ shares toward the volume-imbalance bar. Heavy buy-imbalanced trading can therefore close volume bars quickly without closing imbalance bars quickly.
+
 
 \begin{table}[H]
     \centering
@@ -23,36 +24,68 @@ The question we ask is: if we choose a sampling threshold of a certain number of
         @{}
     }
         \toprule
-        \textbf{Bar Type} &
-        \textbf{Candidates} &
-        \textbf{What the Threshold Means} \\
+        \textbf{Bar Type} & \textbf{Candidates} & \textbf{What the Threshold Means} \\
         \midrule
 
-        Time &
-        1, 2, 5, 10 &
-        Group trades into windows of that many minutes. \\
+        Time & 1, 2, 5, 10 & Group trades into windows of that many minutes. \\
         \addlinespace
 
-        Tick &
-        145, 289, 578, 1,156 &
-        Close a bar after that many trades. Here, a 
-        \textit{tick} is a trade, not a price change. \\
+        Tick & 145, 289, 578, 1,156 & Close a bar after that many trades. Here, a \textit{tick} is a trade, not a price change. \\
         \addlinespace
 
-        Volume &
-        10,922; 21,845; 43,690; 87,379 &
-        Close a bar when cumulative shares traded 
-        reach the threshold. \\
+        Volume & 10,922; 21,845; 43,690; 87,379 & Close a bar when cumulative shares traded reach the threshold. \\
         \addlinespace
 
-        Dollar &
-        \$3,040,124; \$6,080,248; \$12,160,497; 
-        \$24,320,993 &
-        Close a bar when cumulative trade value---price 
-        times shares, summed across trades---reaches 
-        the threshold. \\
+        Dollar & \$3,040,124; \$6,080,248; \$12,160,497; \$24,320,993 & Close a bar when cumulative trade value---price 
+        times shares, summed across trades---reaches the threshold. \\
 
         \bottomrule
     \end{tabularx}
 \end{table}
+
+Table \ref{tab:bar_thresholds} lists the candidate thresholds we tested. We test one-, two-, five-, and ten-minute intervals, then take the average daily activity across the ten sessions using only trades with a known aggressor side, and divide by 500. For example, the sample contains roughly $144,503$ eligible trades per day, so $144,503/500\approx 289$. We then test one-half, two times, and four times the unrounded starting threshold. This allows us to compare bar types at roughly the same sampling density before comparing their return statistics.
+
+With these statistics in mind, we measure tick imbalances and volume imbalances. Tick imbalance measures which side initiated more trades, while volume imbalance measures which side initiated more shares traded. While both metrics track the direction of executed trades, volume imbalance weights volume more heavily, while tick imbalance treats trades and volume equally. The following formula denotes tick imbalances
+
+\begin{equation}
+    \label{eq:tick_imbalances}
+    \theta_n=\sum_{i=1}^nb_i=N_{\text{buy}}-N_{\text{sell}},
+\end{equation}
+while volume imbalances are denoted by
+
+\begin{equation}
+    \label{eq:vol_imbalances}
+    \theta_n=\sum_{i=1}^nb_iv_i=V_{\text{buy}}-V_{\text{sell}}.
+\end{equation}
+We compute both volume and tick imbalances for 10-trading-day runs in 16 scenarios: 4 for each of time, tick, volume, and dollar bars. We also have 4 expected lengths for both the tick and volume-imbalance bars. This gives us 240 calibrations to run.
+
+\begin{figure}[H]
+   \centering
+  \includegraphics[width=0.8\linewidth]{content/images/bar_imbalances.png}
+\caption{Bar Count Calibration for Apple}
+\label{fig:bar_couont_calibration}
+\end{figure}
+
+Table \ref{tab:daily_bar_counts} summarizes the calibration. Each row shows the average number of bars per day over the 10 trading sessions for each threshold, along with the standard deviation. Panel A uses a fixed threshold with standard bars, while Panel B measures the expected trade count using an adaptive sampler, not a rule to close after a fixed number of trades. As we can see, the ordinary tick bar at 289 closes after 289 trades, while a tick imbalance bar with $\amsbb{E}[T]=289$ closes when the running net count of buy versus sell trades crosses an adaptive threshold. The volume imbalance is computed using signed shares, which explains why a threshold of 289 can produce 500 ordinary tick bars but 42,288 tick imbalance bars per day. 
+
+Figure \ref{fig:statistical_props_bars} compares return statistics across six bar types: Time, Tick, Volume, Dollar, Tick Imbalance, and Volume Imbalance. We examine four statistical properties: lag-1 autocorrelation, Jarque-Bera (JB), excess kurtosis, and variance ratio. Autocorrelation measures how a signal relates to a lagged version of itself, and the Jarque-Bera test assesses goodness-of-fit by comparing skewness and kurtosis to a normal distribution. Excess kurtosis measures fat tails, indicating that extreme observations may occur more frequently, and the variance test assesses whether the ratio of two variances equals a specific value. The lower JB values for dollar, tick, and volume bars align with the idea that activity-based sampling reduces the irregular clustering of returns seen in real-time data. A bar closes after a similar amount of trading, so each return reflects a more comparable flow of information. On the other hand, tick/volume imbalances exhibit higher kurtosis and wider JB spreads.
+
+The imbalance also shows why the average alone can be misleading. Doubling $\amsbb{E}[T]$ from 578 to 1,156 increases tick-imbalance bars from 7,446 to 250 ticks per day, more than half. The volume imbalance at $\amsbb{E}[T]=1,156$ is the closest imbalance setting to 500, yet its daily standard deviation is 383, compared with a mean of 433. So the tested imbalance settings are highly sensitive to $\amsbb{E}[T]$ with a smoothing value of $0.001$.
+
+\begin{figure}[H]
+   \centering
+  \includegraphics[width=0.9\linewidth]{content/images/imbalance_sensitivity.png}
+\caption{Tick Imbalance Bar Sensitivity for AAPL}
+\label{fig:tick_imbalance_sensitivity}
+\end{figure}
+
+Figure \ref{fig:bar_couont_calibration} shows which sampling threshold produces an outcome of 500 bars per day over the 10 trading sessions, and how daily counts vary. Each blue dot is the average daily bar count at one threshold. The thresholds are measured in trades, shares, dollars traded, or minutes, depending on the panel. The vertical error bar extends one sample standard deviation above/below the mean instead of the confidence interval. Finally, the dashed red line marks the 500-trade target; a dot near the line means the setting hits the target on average.
+
+Overall, holding the day's activity fixed, doubling the threshold roughly halves the number of bars. We can see this most clearly in the ticks, volumes, and dollar bars. Smaller error bars at higher thresholds show less variation in the absolute bar counts. On the other hand, the time bars are consistent with real time trading. A regular session has 390 one-minute slots, or 387 since we have omitted empty bars. Its small error bars reflect a nearly fixed number of clock windows.
+
+Figure \ref{fig:tick_imbalance_sensitivity} shows the sensitivity test for tick imbalance per day and the stability of the number of changes as the expected-length input $\amsbb{E}[T]$ changes. The left panel shows the average pers per day for $\amsbb{E}[T]=145,289,578,$ and $1,156$. Darker red suggests more bars, while pale yellow suggests far fewer bars. The dark blue outline marks the setting closest to the 500-bar target: $\amsbb{E}[T]=1,156$ at roughly 250 bars per day. A fixed 289-trade bar would give roughly 500 bars per day, but $\amsbb{E}[T]=289$ gives roughly 42,288. A larger $\mathbb{E}[T]$ suggests that a larger adaptive imbalance threshold is needed to close a bar, so bars become rarer. 
+
+The right panel shows the coefficient of variation (CV) of the daily bar counts, which is the sample standard deviation divided by the mean. A CV near 1 implies that the typical daily deviation is about as large as the average itself. It ranges from roughly 0.8 to 2.55, with the largest value at $\amsbb{E}[T]=578$, the setting where the sampler appears to transition from extremely many bars to very few. Overall, we see that $\amsbb{E}[T]$ strongly influences the imbalance sampler.
+
+
 

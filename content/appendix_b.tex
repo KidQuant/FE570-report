@@ -1,0 +1,79 @@
+\begin{appendices}
+\chapter{Tables}
+
+\begin{table}[htbp]
+    \centering
+    \caption{Daily Bar Counts Across Sampling Methods and Thresholds}
+    \label{tab:daily_bar_counts}
+    \renewcommand{\arraystretch}{1.15}
+    \small
+
+    \begin{tabular}{lrrr}
+        \toprule
+        \textbf{Bar Type} &
+        \textbf{Threshold} &
+        \textbf{Mean Bars/Day} &
+        \textbf{Std. Dev.} \\
+        \midrule
+
+        \multicolumn{4}{l}{\textbf{Panel A: Standard Bars}} \\
+        \midrule
+
+        Time & 1  & 387 & 6 \\
+             & 2  & 194 & 3 \\
+             & 5  & 78  & 1 \\
+             & 10 & 39  & 0 \\
+        \addlinespace
+
+        Tick & 145   & 996 & 253 \\
+             & 289   & 500 & 127 \\
+             & 578   & 250 & 63  \\
+             & 1,156 & 125 & 32  \\
+        \addlinespace
+
+        Volume & 10,922 & 982 & 240 \\
+               & 21,845 & 495 & 122 \\
+               & 43,690 & 248 & 61  \\
+               & 87,379 & 124 & 31  \\
+        \addlinespace
+
+        Dollar & \$3,040,124  & 981 & 209 \\
+               & \$6,080,248  & 495 & 105 \\
+               & \$12,160,497 & 248 & 53  \\
+               & \$24,320,993 & 124 & 27  \\
+
+        \midrule
+        \multicolumn{4}{l}{\textbf{Panel B: Imbalance Bars}} \\
+        \midrule
+
+        Tick Imbalance (TIB) & 145   & 62,394 & 46,521 \\
+                             & 289   & 42,288 & 45,160 \\
+                             & 578   & 7,446  & 18,023 \\
+                             & 1,156 & 250    & 243    \\
+        \addlinespace
+
+        Volume Imbalance (VIB) & 145   & 30,524 & 36,976 \\
+                               & 289   & 19,335 & 30,980 \\
+                               & 578   & 728    & 444    \\
+                               & 1,156 & 433    & 383    \\
+
+        \bottomrule
+    \end{tabular}
+
+    \vspace{0.2cm}
+
+    \begin{minipage}{0.95\linewidth}
+        \footnotesize
+        \textit{Notes:} Time-bar thresholds are measured in 
+        minutes, tick-bar thresholds in trades, volume-bar 
+        thresholds in shares, and dollar-bar thresholds in 
+        dollars. For imbalance bars, the threshold column 
+        represents the expected bar length $\mathbb{E}[T]$.
+        Tick imbalance is defined as 
+        $\theta_T = \sum_{t=1}^{T} b_t$, while volume 
+        imbalance is defined as 
+        $\theta_T = \sum_{t=1}^{T} b_t v_t$.
+    \end{minipage}
+\end{table}
+
+\end{appendices}

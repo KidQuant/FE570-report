@@ -1,0 +1,220 @@
+\chapter{Empirical Properties}
+\captionsetup[figure]{font=large}
+
+The following section will outline classification models such as the l
+
+\section{Trade Classification}%
+  \label{sec:classification}
+
+  
+\section{Trade-Based Liquidity Features}%
+
+Market liquidity refers to the ability of market participants to execute transactions promptly, at relatively low transaction costs, and without substantially affecting the prevailing market price. Trade-based liquidity features utilize information obtained from executed transactions, including transaction prices, trading volume, trade direction, and trading frequency, to characterize the underlying liquidity conditions of a financial asset.
+
+Trading volume alone is insufficient to characterize market liquidity, as substantial trading activity may coincide with considerable price impact and elevated transaction costs. To capture the different dimensions of market liquidity, we consider Kyle's $\lambda$ \cite{kyle1985}, the Amihud illiquidity ratio \cite{amihud2002}, and the Roll spread estimator \cite{roll1984}. Furthermore, order flow imbalance (OFI) is incorporated to examine the relationship between directional trading pressure, market liquidity, and price formation.
+
+
+\subsubsection{Kyle's Lambda ($\lambda$)}
+
+Kyle (1985) introduced a market microstructure model in which market makers infer information about the fundamental value of an asset from observed aggregate order flow. Kyle's $\lambda$ measures the sensitivity of price changes to signed order flow and is therefore interpreted as an inverse measure of market depth. A larger $\lambda$ indicates that the market is less capable of absorbing order flow without generating substantial price movements. Let the aggregate signed order flow during interval $t$ be defined as
+
+\begin{equation}
+    Q_t = \sum_{i=1}^{N_t} \epsilon_{t,i} V_{t,i},
+\end{equation}
+
+where $N_t$ is the number of transactions, $V_{t,i}$ is the transaction volume, and $\epsilon_{t,i} \in \{-1,+1\}$ represents the trade direction obtained from the trade classification procedure. The relationship between price changes and signed order flow can be expressed as
+
+\begin{equation}
+    \Delta P_t = \alpha + \lambda Q_t + u_t,
+\end{equation}
+
+where $\Delta P_t = P_t-P_{t-1}$ and $u_t$ is the error term. The ordinary least squares estimator is obtained by minimizing
+
+\begin{equation}
+    \min_{\alpha,\lambda}
+    \sum_{t=1}^{T}
+    \left(\Delta P_t-\alpha-\lambda Q_t\right)^2.
+\end{equation}
+
+Taking the first-order conditions with respect to $\alpha$ and $\lambda$ yields
+
+\begin{align}
+    \frac{\partial RSS}{\partial \alpha}
+    &=
+    -2\sum_{t=1}^{T}
+    \left(\Delta P_t-\alpha-\lambda Q_t\right)=0, \\
+    \frac{\partial RSS}{\partial \lambda}
+    &=
+    -2\sum_{t=1}^{T}
+    Q_t\left(\Delta P_t-\alpha-\lambda Q_t\right)=0.
+\end{align}
+
+Solving the first condition for $\alpha$ gives
+
+\begin{equation}
+    \widehat{\alpha}
+    = \overline{\Delta P}-\widehat{\lambda}\overline{Q}.
+\end{equation}
+
+Substituting this expression into the second condition and rearranging yields
+
+\begin{equation}
+    \boxed{
+    \widehat{\lambda}
+    =
+    \frac{
+        \sum_{t=1}^{T}
+        (Q_t-\overline{Q})
+        (\Delta P_t-\overline{\Delta P})
+    }{
+        \sum_{t=1}^{T}(Q_t-\overline{Q})^2
+    }
+    =
+    \frac{
+        \widehat{\operatorname{Cov}}(\Delta P_t,Q_t)
+    }{
+        \widehat{\operatorname{Var}}(Q_t)
+    }
+    }
+\end{equation}
+
+Consequently, the estimated coefficient represents the expected change in price associated with an additional unit of signed order flow under the linear price-impact model. Market depth can therefore be expressed as
+\begin{equation}
+    D_t = \frac{1}{\lambda_t}, \qquad \lambda_t > 0.
+\end{equation}
+
+An increase in $\lambda_t$ indicates deteriorating market depth and greater illiquidity, whereas a decrease indicates improving liquidity conditions.
+
+\subsubsection{Amihud Illiquidity Ratio}
+
+Amihud (2002) introduced a measure of illiquidity that evaluates the magnitude of asset returns relative to dollar trading volume. The underlying principle is that a highly liquid market should be capable of accommodating substantial trading activity without generating disproportionate price movements. Unlike Kyle's $\lambda$, the Amihud ratio does not require the classification of transactions as buyer- or seller-initiated.
+
+Let the return during trading interval $t$ be defined as
+
+
+\begin{equation}
+    r_t = \frac{P_t-P_{t-1}}{P_{t-1}}.
+\end{equation}
+
+The aggregate dollar trading volume during the corresponding interval is given by
+
+\begin{equation}
+    DV_t = \sum_{i=1}^{N_t} P_{t,i}V_{t,i},
+\end{equation}
+
+where $P_{t,i}$ and $V_{t,i}$ denote the transaction price and volume, respectively. The Amihud illiquidity ratio is therefore defined as
+
+\begin{equation}
+    \boxed{
+        ILLIQ_t = \frac{|r_t|}{DV_t}
+    }
+\end{equation}
+
+Aggregating the individual ratios over an estimation window containing $T$ observations yields
+
+\begin{equation}
+    ILLIQ =
+    \frac{1}{T}
+    \sum_{t=1}^{T}\frac{|r_t|}{DV_t}.
+\end{equation}
+
+Since dollar trading volume is considerably larger than the corresponding returns, the ratio can be rescaled to represent absolute returns per million dollars of trading volume:
+
+\begin{equation}
+    DV_t^{(M)} = \frac{DV_t}{10^6}.
+\end{equation}
+
+Consequently, the scaled Amihud illiquidity ratio becomes
+
+\begin{equation}
+    \boxed{
+        ILLIQ_t^{(M)}
+        =
+        \frac{|r_t|}{DV_t^{(M)}}
+        =
+        10^6\frac{|r_t|}{DV_t}
+    }
+\end{equation}
+
+A larger Amihud ratio indicates that trading activity is associated with greater price fluctuations per unit of dollar volume, suggesting deteriorating liquidity. Conversely, a smaller ratio suggests that the market can accommodate greater trading activity with relatively modest price movements.
+
+
+\subsubsection{Order Flow Imbalance (OFI)}
+
+While Kyle's $\lambda$ and the Amihud illiquidity ratio characterize the price-impact dimension of market liquidity, order flow imbalance provides information regarding the direction and magnitude of aggressive trading activity. Specifically, trade-based OFI measures the relative difference between buyer-initiated and seller-initiated trading volume.
+
+Using the trade directions obtained from the tick rule, aggregate buyer-initiated and seller-initiated trading volumes can be expressed as
+
+\begin{align}
+    V_t^{+}
+    &=
+    \sum_{i=1}^{N_t}
+    V_{t,i}\mathbb{1}_{\{\epsilon_{t,i}=+1\}}, \\
+    V_t^{-}
+    &=
+    \sum_{i=1}^{N_t}
+    V_{t,i}\mathbb{1}_{\{\epsilon_{t,i}=-1\}}.
+\end{align}
+
+The normalized order flow imbalance is defined as
+
+\begin{equation}
+    OFI_t =
+    \frac{V_t^{+}-V_t^{-}}{V_t^{+}+V_t^{-}}.
+\end{equation}
+
+Since aggregate signed order flow and total classified trading volume can be expressed as
+
+\begin{align}
+    V_t^{+}-V_t^{-}
+    &=
+    \sum_{i=1}^{N_t}\epsilon_{t,i}V_{t,i}, \\
+    V_t^{+}+V_t^{-}
+    &=
+    \sum_{i=1}^{N_t}V_{t,i},
+\end{align}
+the normalized OFI can equivalently be written as
+
+\begin{equation}
+    \boxed{
+        OFI_t =
+        \frac{
+            \sum_{i=1}^{N_t}\epsilon_{t,i}V_{t,i}
+        }{
+            \sum_{i=1}^{N_t}V_{t,i}
+        }
+    },
+    \qquad -1 \leq OFI_t \leq 1.
+\end{equation}
+
+For intervals with positive classified trading volume, the interpretation of OFI is given by
+
+\begin{equation}
+    OFI_t
+    \begin{cases}
+        > 0, & \text{Buying pressure}, \\
+        = 0, & \text{Balanced order flow}, \\
+        < 0, & \text{Selling pressure}.
+    \end{cases}
+\end{equation}
+
+The relationship between OFI and market liquidity becomes particularly informative when considered alongside Kyle's 
+$\lambda$. Since
+
+\begin{equation}
+    Q_t = OFI_t(V_t^{+}+V_t^{-}),
+\end{equation}
+
+substituting into a time-varying Kyle price-impact model yields
+
+\begin{equation}
+    \boxed{
+        \Delta P_t =
+        \alpha +
+        \lambda_t OFI_t(V_t^{+}+V_t^{-}) + u_t
+    }
+\end{equation}
+
+This relationship illustrates that the magnitude of price changes depends on the interaction between directional trading pressure, aggregate trading volume, and market depth. Consequently, an equivalent quantity of signed order flow may generate greater price movements during periods of elevated illiquidity.
+
+However, since the tick rule uses transaction price changes to infer trade direction, the observed relationship between OFI and price movements may be partly mechanical and should not be interpreted as definitive evidence of causality.
