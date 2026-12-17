@@ -13,7 +13,7 @@
 \section{Data}%
   \label{sec:data}
 
-Our data primarily comes from a financial data aggregator, AlgoSeek, LLC, which provides a wide range of real-time and historical datasets for US equities, options, futures, and futures-options markets. In addition to offering trades-and-quotes (TAQ) data, they also provide adjustment-factor data, such as stock splits, dividends, mergers and acquisitions, spinoffs, and other events that may influence a stock's closing price. Use level-1 market-by-order (MBO) data for Apple Inc. (AAPL) from March 2nd to March 13th, 2020, which provides a wide range of information, including full order-level messages (add/cancel/modify/fill/trade) for order-book reconstruction.
+Our data primarily comes from a financial data aggregator, AlgoSeek, LLC, which provides a wide range of real-time and historical datasets for US equities, options, futures, and futures-options markets. In addition to offering trades-and-quotes (TAQ) data, they also provide adjustment-factor data, such as stock splits, dividends, mergers and acquisitions, spin-offs, and other events that may influence a stock's closing price. Use level-1 market-by-order (MBO) data for Apple Inc. (AAPL) from March 2nd to March 13th, 2020, which provides a wide range of information, including full order-level messages (add/cancel/modify/fill/trade) for order-book reconstruction.
 
 \section{Data Processing}%
   \label{sec:data_processing}
@@ -27,7 +27,7 @@ We reconstruct the limit order book (LOB) by replaying every MBO message chronol
   \item \textbf{Side:} The side of the trade
   \item \textbf{Price:} The order or trade price in dollars, possible to be null
   \item \textbf{Size:} The number of shares added, canceled, filled, or traded
-  \item \textbf{Order ID:} The exchange order identifier used to track an order throughout its lifecycle
+  \item \textbf{Order ID:} The exchange order identifier used to track an order throughout its life-cycle
 \end{enumerate}
 We convert fixed-point prices from nanodollars to dollars when needed and convert UTC timestamps to Eastern Standard Time (EST). Cleaning the messages (the "actions" field from the dataset) involves keeping only messages that match the date encoded in the filename, preventing previous-day messages stored in the same data file from entering the same session.\footnote{MBO data was collected using individual parquet files based on the trading session of a given day.} We remove messages at or after 16:00 EST, in addition to preserving pre-open messages so the book has been populated when regular trading begins. From there, we sort by the event timestamp and the channel sequence. These sets reconstruct the general LOB.
 
@@ -78,7 +78,7 @@ We know empirically that prices have serial correlation with lagged values of th
 \label{fig:acf_aapl}
 \end{figure}
 
-Figure \ref{fig:acf_aapl} shows the autocorrelation function for AAPL for March 5th. The strongest results shows $\rho_p(1)=-0.1001$, which suggest adjacent orders have a modest negative relationship. The transaction occurs around an unobserved efficent midpoint, which we denote by the following
+Figure \ref{fig:acf_aapl} shows the autocorrelation function for AAPL for March 5th. The strongest results shows $\rho_p(1)=-0.1001$, which suggest adjacent orders have a modest negative relationship. The transaction occurs around an unobserved efficient midpoint, which we denote by the following
 
 \begin{equation}
     \label{eq:midpoint}
@@ -153,9 +153,6 @@ Since Algoseek provides us with the true aggressor side, we can validate the inf
 \end{figure}
 
 As mentioned previously, certain classification rules are only useful depending on the market situation. The Quote rule classifies only trades with usable quotes and a price strictly off the midpoint, while the Tick rule labels only trades whose price changed from the previous trade. Both rules have similar coverage (99\% for the Quote rule versus 100\% for the Tick rule); however, we also incorporate the Tick rule, where the classification is unlabeled if $\Delta P_t=0$. This only provides 45\% coverage, significantly below the coverage rate of the other three methods. However, we find negligible overall change in accuracy between the continuous and non-zero Tick rules.
-
-
-
 
 \section{Limit Order Book Construction}%
   \label{sec:lob_construction}
