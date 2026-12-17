@@ -5,24 +5,170 @@
 
 \begin{figure}[H]
    \centering
-  \includegraphics[width=0.8\linewidth]{content/images/events.png}
-\caption{Events published per MBO action for AAPL between March 2nd - March 13th}
-\label{fig:events}
+  \includegraphics[width=0.8\linewidth]{images/aapl_summary.png}
+\caption{AAPL trading session for March 5th, 2020}
+\label{fig:aapl_summary}
 \end{figure}
 
-We analyze both level 1 and level 2 trades-and-quotes (TAQ) from Apple Inc. (AAPL) between the dates of March 2nd, 2020, and March 13th, 2020. Our dataset covers 10 trading sessions and includes 36,682,365 individual events. Deletes/cancellations are resting orders removed or reduced due to partial cancellations, and add orders (A) are newly displayed limit orders entering the book. These events comprise 16,794,208 deletions/cancellations and 16,311,708 add orders. Trades (P) should be self-explanatory and comprise 2,074,462 of our total events. Executed orders (E/C) are executions against displayed orders (1,501,977 events), and book clears (R) reset the book state. Since book clears occur about once per session, our dataset consists of 10 book clears.
+\section{Data}%
+  \label{sec:data}
 
-As we can see, most of the activity is quoting, not trading. We would expect this in a large market such as AAPL, as liquidity providers must continually update prices for various reasons. When price, volatility, or inventory changes, market makers cancel their stale quotes and post new ones. Failing to do so would allow faster, more informed traders to take advantage of outdated quotes. Most orders never fill or reach their respective bid/ask price, and the vast majority of limit orders are canceled. 
+Our data primarily comes from a financial data aggregator, AlgoSeek, LLC, which provides a wide range of real-time and historical datasets for US equities, options, futures, and futures-options markets. In addition to offering trades-and-quotes (TAQ) data, they also provide adjustment-factor data, such as stock splits, dividends, mergers and acquisitions, spinoffs, and other events that may influence a stock's closing price. Use level-1 market-by-order (MBO) data for Apple Inc. (AAPL) from March 2nd to March 13th, 2020, which provides a wide range of information, including full order-level messages (add/cancel/modify/fill/trade) for order-book reconstruction.
 
-This is consistent with our order termination analysis; for our purposes, we consider delete/cancel/replace as "terminated"; however, only deletes are considered canceled in the everyday sense. Keep in mind, this is not the same quantity as "never traded." An order can fill part of its size and then be deleted, and it appears in both execution rate and termination rate. A high termination rate describes a market where quoting is cheap and continuous. A resting order is a standing offer that its sender re-prices whenever anything it depends on moves, and re-pricing on this feed means retiring the order and sending another. Within our 10 session trading interval, we have 15,421,661 terminated orders, which leaves us with a termination rate of $94.5\%.$, while 890,047 were still live or unknown after March 13th.
+\section{Data Processing}%
+  \label{sec:data_processing}
 
-\begin{figure}[htbp]
+We reconstruct the limit order book (LOB) by replaying every MBO message chronologically. The dataset provides a wide range of information, including a numeric exchange identifier and a timing delta used for latency diagnostics. For our purposes, when constructing the LOB, we are only concerned with the following fields:
+
+\begin{enumerate}
+  \item \textbf{Event Timestamp:} The exchange-event time used for chronological market analysis, measured in universal time (UTC)
+  \item \textbf{Sequence:} The channel sequence number used for preserving the ordering of events
+  \item \textbf{Action:} The order event
+  \item \textbf{Side:} The side of the trade
+  \item \textbf{Price:} The order or trade price in dollars, possible to be null
+  \item \textbf{Size:} The number of shares added, canceled, filled, or traded
+  \item \textbf{Order ID:} The exchange order identifier used to track an order throughout its lifecycle
+\end{enumerate}
+We convert fixed-point prices from nanodollars to dollars when needed and convert UTC timestamps to Eastern Standard Time (EST). Cleaning the messages (the "actions" field from the dataset) involves keeping only messages that match the date encoded in the filename, preventing previous-day messages stored in the same data file from entering the same session.\footnote{MBO data was collected using individual parquet files based on the trading session of a given day.} We remove messages at or after 16:00 EST, in addition to preserving pre-open messages so the book has been populated when regular trading begins. From there, we sort by the event timestamp and the channel sequence. These sets reconstruct the general LOB.
+
+Based on the analysis, data preprocessing may require additional steps. For example, for Section \ref{sec:stylized_facts}, we may reject a reconstructed quote when a book side is missing, a bid is non-positive, or a book is locked/cross. However, Section \ref{sec:liquidity_features} implements stronger price validation, requiring order prices to fall within a certain range and rejecting missing quotes entirely. Methodologies used in later sections may also exclude invalid entries and exit quotes from markout calculations. We do not construct the order book in Chapter \ref{ch:bar_sampling}; instead, we analyze the data by sampling only the trade records and discard order additions, cancels, fills, modifications, and book resets. We also do not need much order book information, such as order IDs, sequence numbers, bid/ask quotes, or the book registry.
+
+\section{Time Series Summary}%
+  \label{sec:time_series_summary}
+
+Here, we provide a sample visualization of our dataset. Figure \ref{fig:aapl_summary} shows the AAPL trading session for March 5th, 2020, with the top panel showing the price trend throughout the day. This output was reconstructed using 2,258,789 MBO messages through 16:00 EST, using all fields mentioned in the previous section. The black line is AAPL's one-minute midpoint, which is the average of the best bid and ask. The session begins around \$ 295–\$296, then rises during the morning and peaks around \$300 per share. Afterward, the price trends downward throughout the day and finishes around \$293 per share. It is not difficult to see persistent selling pressure throughout the day.
+
+\begin{figure}
+   \centering
+  \includegraphics[width=0.8\linewidth]{images/orders_per_hour.png}
+\caption{Orders submitted per hour for AAPL}
+\label{fig:orders_per_hour_aapl}
+\end{figure}
+
+The bottom panel shows the bid-ask spread associated with the trading session in basis points.\footnote{Recall a basis point is measured as 1/100th of one percent.} It shows the bid-ask spread starting above 6 bps immediately after the open, with the high opening indicating greater uncertainty and lower liquidity during price discovery. This spike quickly falls to 2-3 bps as competition improves throughout the day. The bid-ask spread remains in this range for most of the day; however, it spikes near the close, signaling increased volatility. Figure \ref{fig:orders_per_hour_aapl} appears to confirm this. Aggressive market orders consume liquidity by crossing the spread, and if market orders are removed from the order book faster than the market maker can replace them, spreads can spike.
+
+Another important time series component for equities involves serial dependence. We know empirically stock prices tend to be non-stationary, and behave like a random walk, which we can denote by,
+
+\begin{equation}
+    \label{eq:price}
+    P_t=P_{t-1}+\varepsilon.
+\end{equation}
+We can measure this trend with an autocorrelation function, which measures the correlation of a time series and its own lagged values. For prices $P_t$, the lag-$k$, the autocorrelation at lag $k$ is given by 
+
+\begin{equation}
+    \label{eq:autocorrelation}
+    \rho_P(k)=\frac{\text{Cov}(\Delta P_t,\Delta P_{t-k})}{\sqrt{\text{Var}(\Delta P_t)\text{Var}(\Delta P_{t-k})}}
+\end{equation}
+Let $B_t$ denote the best bid price and $A_t$ denote the best ask price. Then we have the bid price autocorrelation:
+\begin{equation}
+    \label{eq:autocorrelation_bid}
+    \rho_B(k)=\frac{\text{Cov}(\Delta B_t,\Delta B_{t-k})}{\sqrt{\text{Var}(B_t)}},
+\end{equation}
+and the ask price autocorrelation
+\begin{equation}
+    \label{eq:autocorrelation_ask}
+    \rho_A(k)=\frac{\text{Cov}(\Delta A_t,\Delta A_{t-k})}{\sqrt{\text{Var}(A_t)}}
+\end{equation}
+We know empirically that prices have serial correlation with lagged values of themselves; however, it is notoriously difficult to predict asset prices. As such it's better to predict market quotes, since we known market buys tend to be followed by more buys, and market sells tend to be followed by more sells.
+
+\begin{figure}[H]
+   \centering
+  \includegraphics[width=\linewidth]{images/acf_aapl.png}
+\caption{Autocorrelation of lagged orders of AAPL}
+\label{fig:acf_aapl}
+\end{figure}
+
+Figure \ref{fig:acf_aapl} shows the autocorrelation function for AAPL for March 5th. The strongest results shows $\rho_p(1)=-0.1001$, which suggest adjacent orders have a modest negative relationship. The transaction occurs around an unobserved efficent midpoint, which we denote by the following
+
+\begin{equation}
+    \label{eq:midpoint}
+    P_t=M_t+\frac{S_t}{2}q_t
+\end{equation}
+where $S_t$ is the bid-ask spread and $q_t$ is the buyer initiated trade, where it is $+1$ for an ask and $-1$ for a bid. If the midpoint fails to change, a buyer can submit a new market order and trade at the ask, while the recorded transaction price will increase from the bid or the midpoint. A seller can submit a market order and trade at the bid, which lowers the recorded price even if the efficient midpoint has not changed substantially.
+
+\section{Trade Classification}%
+  \label{sec:trade_classification}
+
+The Lee-Ready model, introduced by Charles Lee and Mark Ready (1991), is a trade-classification algorithm that uses observed trade prices from bid-ask quotes to determine whether a transaction is buyer- or seller-initiated. The model combines two methods for classifying quotes: the Quote rule and the Tick rule. The intuition is that buyers' demand tends to execute near the ask price, while sellers tend to execute immediately near the bid price.
+
+\subsection{Quote Rule}%
+  \label{sub:quote_rule}
+
+Recall the transaction price $P_t$ prevailing asking price $A_t$ and prevailing bid price $B_t$, we have the following midpoint 
+
+\begin{equation}
+    \label{eq:quote_midpoint}
+    m_t=B_t+\frac{S_t}{2}=\frac{A_t+B_t}{2}
+\end{equation}
+So unlike Equation \ref{eq:midpoint} which uses trade direction explicit in the derivation of the midpoint, the quote rule derives the trade direction from $P_t-m_t$. So the trade classification is denoted by the following
+
+\begin{equation}
+    \label{eq:quote_rule_classification}
+    D_t=
+    \begin{cases}
+      +1, & P_t>m_t\\
+      -1, & P_t<m_t\\
+      \text{Tick Rule}, & P_t=m_t\\
+    \end{cases}
+\end{equation}
+
+\subsection{Tick Rule}%
+  \label{sub:tick_rule}
+
+There are certain situations where $P_t-m_t=0$ and the algorithm cannot distinguish the trade direction. As such, the Tick rule classifies trades when consecutive transaction prices are identical, which are denoted by
+
+\begin{equation}
+    \label{eq:tick_rule_classification}
+    D_t=
+    \begin{cases}
+      +1, & \Delta P_t>0\\
+      -1, & \Delta P_t<0\\
+      D_{t-1}^{\text{Tick}}, & \Delta P_t=0\\
+    \end{cases}
+\end{equation}
+
+\subsection{Lee-Ready Rule}%
+  \label{sub:lee_ready_rule}
+
+The Lee-Ready Rule combines both the Tick and Quote rule algorithm, denoted by the following
+  
+\begin{equation}
+    \label{eq:lee_ready_rule_classification}
+    D_t=
+    \begin{cases}
+      +1, & \Delta P_t>m_t\\
+      -1, & \Delta P_t<m_t\\
+      D_{t}^{\text{Tick}}, & \Delta P_t=m_t\\
+    \end{cases}.
+\end{equation}
+
+Since Algoseek provides us with the true aggressor side, we can validate the inference by testing whether all three algorithms align with the initial classification. We run a multi-day classification from March 2nd to March 6th, a full week of trading that covers 652,399 trades. Figure \ref{fig:classification} shows the classification accuracy of the Lee-Ready, Tick, and Quote algorithms against the labels provided by the data vendor used for this project. The output provides both accuracy and coverage scores. Coverage is the share of trades a method can classify. The best-performing algorithms are the Lee-Ready and Quote rules, with an accuracy of $97.1\%$ and $97.6\%$, respectively.
+
+
+\begin{figure}[H]
+   \centering
+  \includegraphics[width=\linewidth]{images/classsification.png}
+\caption{Classification accuracy against venue aggressor labels with coverage}
+\label{fig:classification}
+\end{figure}
+
+As mentioned previously, certain classification rules are only useful depending on the market situation. The Quote rule classifies only trades with usable quotes and a price strictly off the midpoint, while the Tick rule labels only trades whose price changed from the previous trade. Both rules have similar coverage (99\% for the Quote rule versus 100\% for the Tick rule); however, we also incorporate the Tick rule, where the classification is unlabeled if $\Delta P_t=0$. This only provides 45\% coverage, significantly below the coverage rate of the other three methods. However, we find negligible overall change in accuracy between the continuous and non-zero Tick rules.
+
+
+
+
+\section{Limit Order Book Construction}%
+  \label{sec:lob_construction}
+
+ our dataset covers 10 trading sessions and includes 36,682,365 individual events. deletes/cancellations are resting orders removed or reduced due to partial cancellations, and add orders (a) are newly displayed limit orders entering the book. these events comprise 16,794,208 deletions/cancellations and 16,311,708 add orders. trades (p) should be self-explanatory and comprise 2,074,462 of our total events. executed orders (e/c) are executions against displayed orders (1,501,977 events), and book clears (r) reset the book state. since book clears occur about once per session, our dataset consists of 10 book clears.
+
+\begin{figure}[H]
     \centering
 
     % Panel A: Time to Termination
     \begin{subfigure}[t]{0.49\textwidth}
         \centering
-        \includegraphics[width=\linewidth]{content/images/dist_term.png}
+        \includegraphics[width=\linewidth]{images/dist_term.png}
         \caption{Time to Termination}
         \label{fig:time_termination}
 \end{subfigure}
@@ -30,7 +176,7 @@ This is consistent with our order termination analysis; for our purposes, we con
     % Panel B: Time to Execution
     \begin{subfigure}[t]{0.49\textwidth}
         \centering
-        \includegraphics[width=\linewidth]{content/images/dist_exec.png}
+        \includegraphics[width=\linewidth]{images/dist_exec.png}
         \caption{Time to Execution}
         \label{fig:time_execution}
     \end{subfigure}
@@ -40,18 +186,24 @@ This is consistent with our order termination analysis; for our purposes, we con
 \end{figure}
 
 
+As we can see, most of the activity is quoting, not trading. We would expect this in a large market such as AAPL, as liquidity providers must continually update prices for various reasons. When price, volatility, or inventory changes, market makers cancel their stale quotes and post new ones. Failing to do so would allow faster, more informed traders to take advantage of outdated quotes. Most orders never fill or reach their respective bid/ask price, and the vast majority of limit orders are canceled. 
+
+This is consistent with our order termination analysis; for our purposes, we consider delete/cancel/replace as "terminated"; however, only deletes are considered canceled in the everyday sense. Keep in mind, this is not the same quantity as "never traded." An order can fill part of its size and then be deleted, and it appears in both execution rate and termination rate. A high termination rate describes a market where quoting is cheap and continuous. A resting order is a standing offer that its sender re-prices whenever anything it depends on moves, and re-pricing on this feed means retiring the order and sending another. Within our 10 session trading interval, we have 15,421,661 terminated orders, which leaves us with a termination rate of $94.5\%.$, while 890,047 were still live or unknown after March 13th.
+
+\begin{figure}[H]
+   \centering
+  \includegraphics[width=0.7\linewidth]{images/aapl_orders.png}
+\caption{AAPL shares of submitted dollar value by order size}
+\label{fig:aapl_order}
+\end{figure}
+
 We are also interested in learning about the lifetime of an order, which is normally computed in nanoseconds. A large share of these orders lasts less than one second, and a one-second window would record all of our orders in our dataset as zero. This is important for computing summary statistics of orders. Figure \ref{fig:time_termination} shows the distribution of terminations from March 2nd to March 13th. The average time to termination is 704.9 seconds (about 11 minutes and 42 seconds), while the median time to termination is 0.21 seconds. We find that $8.9\%$ of all orders in our universe are terminated within 1 millisecond, $69.1\%$ are terminated within 1 second, and $89.9\%$ are terminated within 10 seconds. 
 
 The execution rate is significantly lower, at just $7.1\%$, with 1,151,627 distinct newly added orders filled. Figure \ref{fig:time_execution} shows the time to execution for AAPL orders in our dataset. The average order takes 433 seconds to execute, or roughly 7 minutes and 13 seconds, while the median order takes 0.3393 seconds to fill. The vast majority of orders ($75\%$) take roughly 5 seconds to fill. However, unlike cancellations, traders can potentially wait a very long time for their order to complete. Roughly $10\%$ of all orders can take at least 245 seconds, or 4 minutes and 14 seconds. The longest an order has stood without being filled within our 10-day session is 57,045 seconds, or 15 hours, 50 minutes, and 45 seconds. 
 
+
 The data also allows us to analyze order size. Before electronic trading and exchanges existed, market/limit orders were placed in round lots, with 100 shares as the standard trading unit. Round lots were used for standardization and operational efficiency. However, technological innovations made trading accessible to smaller investors and retail traders, who could not afford to purchase 100 shares of blue-chip stocks such as AAPL. The advent of odd-lots made financial markets more accessible by allowing smaller investors to trade smaller units rather than traditional 100-share unit orders.
 
-\begin{figure}[H]
-   \centering
-  \includegraphics[width=0.7\linewidth]{content/images/aapl_orders.png}
-\caption{AAPL shares of submitted dollar value by order size}
-\label{fig:aapl_order}
-\end{figure}
 
 Figure \ref{fig:aapl_order} shows the shares of submitted dollar value by order size for AAPL shares. As we can see, the vast majority of orders, both buys and sells, are round-lots of 100 shares. This should not be surprising since the vast majority of orders are made by institutional investors. However, we do notice that roughly $1.2\%$ of all orders in our session are odd-lots.
 

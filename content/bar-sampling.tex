@@ -1,6 +1,7 @@
 % !TEX root = ../thesis-example.tex
 %
 \chapter{Bar Sampling}
+\label{ch:bar_sampling}
 \captionsetup[figure]{font=large}
 
 Bar sampling turns a stream of individual trades into a series of observations called bars. The summarized trades include the open, high, low, close, and volume; this is also denoted as OHLCV. For example, a one-minute bar ends at the end of the minute, and a volume bar ends when enough shares have traded. In high-frequency trading, a busy minute and a quiet minute can mean the difference between large and small volumes. As such, bar sampling makes millions of trades manageable for analysis and modeling.
@@ -61,29 +62,71 @@ We compute both volume and tick imbalances for 10-trading-day runs in 16 scenari
 
 \begin{figure}[H]
    \centering
-  \includegraphics[width=0.8\linewidth]{content/images/bar_imbalances.png}
+  \includegraphics[width=0.8\linewidth]{images/bar_imbalances.png}
 \caption{Bar Count Calibration for Apple}
 \label{fig:bar_couont_calibration}
 \end{figure}
 
 Table \ref{tab:daily_bar_counts} summarizes the calibration. Each row shows the average number of bars per day over the 10 trading sessions for each threshold, along with the standard deviation. Panel A uses a fixed threshold with standard bars, while Panel B measures the expected trade count using an adaptive sampler, not a rule to close after a fixed number of trades. As we can see, the ordinary tick bar at 289 closes after 289 trades, while a tick imbalance bar with $\amsbb{E}[T]=289$ closes when the running net count of buy versus sell trades crosses an adaptive threshold. The volume imbalance is computed using signed shares, which explains why a threshold of 289 can produce 500 ordinary tick bars but 42,288 tick imbalance bars per day. 
 
-Figure \ref{fig:statistical_props_bars} compares return statistics across six bar types: Time, Tick, Volume, Dollar, Tick Imbalance, and Volume Imbalance. We examine four statistical properties: lag-1 autocorrelation, Jarque-Bera (JB), excess kurtosis, and variance ratio. Autocorrelation measures how a signal relates to a lagged version of itself, and the Jarque-Bera test assesses goodness-of-fit by comparing skewness and kurtosis to a normal distribution. Excess kurtosis measures fat tails, indicating that extreme observations may occur more frequently, and the variance test assesses whether the ratio of two variances equals a specific value. The lower JB values for dollar, tick, and volume bars align with the idea that activity-based sampling reduces the irregular clustering of returns seen in real-time data. A bar closes after a similar amount of trading, so each return reflects a more comparable flow of information. On the other hand, tick/volume imbalances exhibit higher kurtosis and wider JB spreads.
+\begin{figure}[H]
+   \centering
+  \includegraphics[width=\linewidth]{images/statistical_properties_bars.png}
+\caption{Statistical Properties by Bar Type for AAPL}
+\label{fig:statistical_props_bars}
+\end{figure}
 
-The imbalance also shows why the average alone can be misleading. Doubling $\amsbb{E}[T]$ from 578 to 1,156 increases tick-imbalance bars from 7,446 to 250 ticks per day, more than half. The volume imbalance at $\amsbb{E}[T]=1,156$ is the closest imbalance setting to 500, yet its daily standard deviation is 383, compared with a mean of 433. So the tested imbalance settings are highly sensitive to $\amsbb{E}[T]$ with a smoothing value of $0.001$.
+Figure \ref{fig:statistical_props_bars} compares return statistics across six bar types: Time, Tick, Volume, Dollar, Tick Imbalance, and Volume Imbalance. We examine four statistical properties: lag-1 autocorrelation, Jarque-Bera (JB), excess kurtosis, and variance ratio. Recall autocorrelation is outlined in Section \ref{sec:time_series_summary}, while the Jarque-Bera is a goodness-of-fit test statistics that assess by whether the skewness and kurtosis matches the normal distribution. The formula for the test statistic is denoted by the following:
+
+\begin{equation}
+    \label{eq:jarque_bera}
+    JB=\frac{n}{6}\left(S^2+\frac{1}{4}(K-3)^2\right),
+\end{equation}
+where $n$ is the sample size, $S$ is the sample skewness and $K$ is the sample kurtosis. The null-hypothesis, $H_0$, assumes the data comes from a normal distribution. The hypothesis test for the test statistic is denoted as follows, 
+\[
+\begin{aligned}
+  &H_0:S=0,\quad K=3\\
+  &H_1:S\neq0,\quad K\neq3\\
+\end{aligned}
+\]
+We also look at excess kurtosis which measures fat tails, indicating that extreme observations may occur more frequently. The measurement for excess kurtosis is denoted by the following,
+\begin{equation}
+    \label{eq:excess_kurtosis}
+    K_{\text{excess}}=\frac{\amsbb{E}\left[(r_t-\mu)^4\right]}{\sigma^4}-3
+\end{equation}
+Finally, we use the variance ratio using autocorrelation, which is denoted by 
+
+\begin{equation}
+    \label{eq:variance_ratio}
+    VR(q)=1+2\sum_{k=1}^{q-1}\left(1-\frac{k}{q}\right)\rho(k)
+\end{equation}
+
+where $q$ is the number of periods, where the hypothesis test for the variance ratio is 
+\[
+\begin{aligned}
+  H_0:VR(q)=1\\
+  H_1:VR(q)\neq1\\.
+\end{aligned}
+\]
+ The lower JB values for dollar, tick, and volume bars align with the idea that activity-based sampling reduces the irregular clustering of returns seen in real-time data. A bar closes after a similar amount of trading, so each return reflects a more comparable flow of information. On the other hand, tick/volume imbalances exhibit higher kurtosis and wider JB spreads. We find that Tick, Volume, and Dollar appear to be closer to a normal distribution, with very little excess kurtosis. Volume bars reduce the median Jarque-Bera statistic from 89.473 to 4.575, representing a reduction of roughly 94.9\%. This suggests that sampling based on market activity rather than chronological time produces return distributions that closely resemble normal distributions. 
+
+ For serial dependence, the volume and dollar bars exhibit the weakest autocorrelation, at roughly $-0.01222$ and $-0.0151$, respectively. Tick bars also appear to have stronger negative autocorrelation than time bars, showing that event-driven sampling does not necessarily improve every statistical category. Time bars also shows heavy-tailedness that is drawfed by the excess kurtosis exhitbited in both tick and volume imbalance bar sampling. This suggest that conditition bars  formation on directional order flow imbalances does not reduce extreme observations. Finally, the all six sampling methods produces a variance ratio below one, suggesting some degree of negative serial dependence.
 
 \begin{figure}[H]
    \centering
-  \includegraphics[width=0.9\linewidth]{content/images/imbalance_sensitivity.png}
+  \includegraphics[width=0.9\linewidth]{images/imbalance_sensitivity.png}
 \caption{Tick Imbalance Bar Sensitivity for AAPL}
 \label{fig:tick_imbalance_sensitivity}
 \end{figure}
+
+The imbalance also shows why the average alone can be misleading. Doubling $\amsbb{E}[T]$ from 578 to 1,156 increases tick-imbalance bars from 7,446 to 250 ticks per day, more than half. The volume imbalance at $\amsbb{E}[T]=1,156$ is the closest imbalance setting to 500, yet its daily standard deviation is 383, compared with a mean of 433. So the tested imbalance settings are highly sensitive to $\amsbb{E}[T]$ with a smoothing value of $0.001$.
 
 Figure \ref{fig:bar_couont_calibration} shows which sampling threshold produces an outcome of 500 bars per day over the 10 trading sessions, and how daily counts vary. Each blue dot is the average daily bar count at one threshold. The thresholds are measured in trades, shares, dollars traded, or minutes, depending on the panel. The vertical error bar extends one sample standard deviation above/below the mean instead of the confidence interval. Finally, the dashed red line marks the 500-trade target; a dot near the line means the setting hits the target on average.
 
 Overall, holding the day's activity fixed, doubling the threshold roughly halves the number of bars. We can see this most clearly in the ticks, volumes, and dollar bars. Smaller error bars at higher thresholds show less variation in the absolute bar counts. On the other hand, the time bars are consistent with real time trading. A regular session has 390 one-minute slots, or 387 since we have omitted empty bars. Its small error bars reflect a nearly fixed number of clock windows.
 
 Figure \ref{fig:tick_imbalance_sensitivity} shows the sensitivity test for tick imbalance per day and the stability of the number of changes as the expected-length input $\amsbb{E}[T]$ changes. The left panel shows the average pers per day for $\amsbb{E}[T]=145,289,578,$ and $1,156$. Darker red suggests more bars, while pale yellow suggests far fewer bars. The dark blue outline marks the setting closest to the 500-bar target: $\amsbb{E}[T]=1,156$ at roughly 250 bars per day. A fixed 289-trade bar would give roughly 500 bars per day, but $\amsbb{E}[T]=289$ gives roughly 42,288. A larger $\mathbb{E}[T]$ suggests that a larger adaptive imbalance threshold is needed to close a bar, so bars become rarer. 
+
 
 The right panel shows the coefficient of variation (CV) of the daily bar counts, which is the sample standard deviation divided by the mean. A CV near 1 implies that the typical daily deviation is about as large as the average itself. It ranges from roughly 0.8 to 2.55, with the largest value at $\amsbb{E}[T]=578$, the setting where the sampler appears to transition from extremely many bars to very few. Overall, we see that $\amsbb{E}[T]$ strongly influences the imbalance sampler.
 
