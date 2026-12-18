@@ -161,8 +161,8 @@ Using the trade directions obtained from the tick rule, aggregate buyer-initiate
 The normalized order flow imbalance is defined as
 
 \begin{equation}
-    OFI_t =
-    \frac{V_t^{+}-V_t^{-}}{V_t^{+}+V_t^{-}}.
+  \label{eq:total_trading_signed}
+    OFI_t = \frac{V_t^{+}-V_t^{-}}{V_t^{+}+V_t^{-}}.
 \end{equation}
 Since aggregate signed order flow and total classified trading volume can be expressed as
 
@@ -197,21 +197,6 @@ For intervals with positive classified trading volume, the interpretation of OFI
         < 0, & \text{Selling pressure}.
     \end{cases}
 \end{equation}
-The relationship between OFI and market liquidity becomes particularly informative when considered alongside Kyle's 
-$\lambda$. Since
-
-\begin{equation}
-    Q_t = OFI_t(V_t^{+}+V_t^{-}),
-\end{equation}
-substituting into a time-varying Kyle price-impact model yields
-
-\begin{equation}
-    \boxed{
-        \Delta P_t =
-        \alpha +
-        \lambda_t OFI_t(V_t^{+}+V_t^{-}) + u_t
-    }
-\end{equation}
 
 This relationship illustrates that the magnitude of price changes depends on the interaction between directional trading pressure, aggregate trading volume, and market depth. Figure \ref{fig:ofi} shows predominately negative order flow imbalance throughout much of the trading period, with brief periods of positive buying pressure. Persistent selling pressure was particularly evident within the final hour of trading. These findings are consistent with selling pressure contributing to AAPL's price decline.
 
@@ -227,6 +212,117 @@ This relationship illustrates that the magnitude of price changes depends on the
   \label{fig:ofi_predict}
 \end{figure}
 
-The right panel examines whether OFI can explain the direction and magnitude of one-minute returns that follow these imbalances. We find that the correlation with next-minute returns is $-0.2269$ for raw OFI and $-0.1128$ for signed-log OFI, based on 389 one-minute observations paired with subsequent returns. Contrary to the conventional expectation that buying pressure increases prices, the estimated relationship with previous returns is negative. This suggests that positive OFI is associated with lower subsequent returns on average, while negative OFI is associated with higher previous returns.
+The right panel examines whether OFI can explain the direction and magnitude of one-minute returns that follow these imbalances. We calculate one-minute forward return with the following,
 
-One possible explanation for this weak relationship is that OFI creates immediate price pressure that quickly disappears as liquidity is replenished. Positive order flow may initially push prices upward, but as liquidity providers replenish the order book, prices may partially revert toward their previous levels.
+\begin{equation}
+    \label{eq:one_minute_return}
+    r_{t,t+1}=\frac{m_{t+1}-m_t}{m_t}.
+\end{equation}
+Using the one-minute return, we can investigate the following relationship,
+
+\begin{equation}
+    \label{eq:ofi_relationship}
+    r_{t+1}=\alpha+\beta\text{OFI}_{t-1}+\varepsilon_t
+\end{equation}
+The use of lagged OFI separates the observed buying/selling pressure from return measures, helping distinguish predictive information from price impact. The expected relationship under a short-term price continuation hypothesis is then $\beta>0$. Greater buying pressure should predict higher returns, while greater selling pressure should predict lower returns.
+
+We provide the raw OFI along with the signed-log OFI to adjust for extreme imbalances that may contribute to the observed relationship. We find a correlation of $-0.2269$ with next-minute returns for raw OFI and $-0.1128$ for signed-log OFI, based on 389 one-minute observations paired with subsequent returns. Contrary to the conventional expectation that buying pressure increases prices, the estimated relationship with previous returns is negative. This suggests that positive OFI is associated with lower subsequent returns on average, while negative OFI is associated with higher previous returns.
+
+One possible explanation for this weak relationship is that OFI creates immediate price pressure that quickly disappears as liquidity is replenished. Positive order flow may initially push prices up, but as liquidity providers replenish the order book, prices may partially revert to previous levels. Although OFI contains some information about previous price movements within the sample, it explains relatively little of the variation in future returns. 
+
+\begin{figure}[H]
+   \centering
+  \includegraphics[width=0.95\linewidth]{images/ofi_predict_5_mins.png}
+\caption{Order flow imbalance against 5-minute return}
+\label{fig:ofi_predict_5_mins}
+\end{figure}
+
+We conduct the same analysis over the entire trading session, from March 2nd to March 13th, 2020, using a five-minute frequency. So instead of $r_{t+1}$ we are predicting $r_{t+5}$. The left plot of Figure \ref{fig:ofi_predict_5_mins} shows the relationship between OFI and $r_{t+5}$; the estimated regression coefficient is $\hat{\beta}=5.59$, or $0.559$ since the results are expressed in bps. As in the previous model, a positive slope suggests price continuation; however, the observations are widely dispersed around the regression line (despite the previous model showing a negative relationship). This suggests that OFI may contain some predictive information, but the magnitude of the relationship appears small relative to short-term return volatility.
+
+The right plot partitions OFI observations into 10 quantiles, where the first decile (1) contains observations with the greatest selling pressure and the tenth decile (10) contains observations with the greatest buying pressure. For each decile $D_j$, the average subsequent return is calculated as 
+
+\begin{equation}
+    \label{eq:decile}
+    \bar{r}_j=\frac{1}{N_j}\sum_{\text{OFI}_{t-1}\in D}r_{t,t+5}.
+\end{equation}
+If OFI were a reliable predictor of returns, we would expect average returns to increase across the deciles generally. However, this relationship is not observed in the mean 5-min return plot. Decile 1 shows the strongest selling pressure, followed by positive returns of $+5.3$ bps, suggesting a price reversal. Decile 10 shows the strongest buying pressure and is also followed by positive returns of $+4.8$ bps; however, it is not the decile with the strongest positive average return, which belongs to decile 9 ($+19.9$ bps). The spread between the highest and lowest OFI deciles ($\bar{r}_{10}-\bar{r}_1$) is $-0.5$ bps, which suggests that buying AAPL after experiencing strong buying pressure and shorting it during a massive sell-off would not have generated a positive gross return spread.
+
+\section{Executable Returns}%
+  \label{sec:executable_returns}
+
+Another question is whether observed returns remain economically meaningful after accounting for the bid/ask spread. We measure the midpoint return, the latency-adjusted return, and the executable return to distinguish between theoretical price predictability and economically achievable returns. Predictive signals such as OFI could anticipate price movements but fail to generate profits because of execution delays and trading costs. We want to determine whether these signals hold for one-, five-, 10-, and 30-minute periods.
+
+We measure the midpoint return
+
+\begin{equation}
+    \label{eq:midpoint_return}
+    r_{t,h}^{\text{mid}}=\frac{m_{t+h}}{m_t}-1.
+\end{equation}
+The midpoint return measures the underlying price movements without incorporating bid-ask spreads or execution delays. The executable return is measured by
+
+\begin{equation}
+    \label{eq:executable_return}
+    r_{t,h}^{\text{exec}}=\frac{P^{\text{bid}}_{t+h}}{P^{\text{ask}}_t}-1
+\end{equation}
+The executable return assumes an investor buys the asset at the best ask price and then sells it at the best bid price. The measure is an approximation, as it does not account for commissions, market impact, execution uncertainty, or latency.
+
+\begin{figure}
+   \centering
+  \includegraphics[width=0.85\linewidth]{images/dist_exec_returns.png}
+\caption{AAPL midpoint and executable markout at different horizons}
+\label{fig:dist_exec_returns}
+\end{figure}
+
+Figure \ref{fig:dist_exec_returns} shows two histograms: the first is the theoretical return using the midpoint entry/exit (blue), and the second is the executable return, where you buy at the ask and sell at the future bid (orange). This plot addresses two fundamental ideas:
+
+\begin{enumerate}
+  \item \textbf{Predictability:} Does OFI predict future price movements?
+  \item \textbf{Profitability:} Are the predicted price movements large enough to overcome transaction cost? 
+\end{enumerate}
+The distinction matters because statistical predictability does not necessarily imply economic profitability. Even if OFI proves a valuable predictor of future returns, it would require measuring executable returns conditional on a given OFI signal. Therefore, we can measure the effectiveness of this strategy with the average execution cost, which can be measured by the following:
+
+\begin{equation}
+    \label{eq:cost}
+    C_h=\amsbb{E}\left[r_{t,h}^{\text{mid}}-r_{t,h}^{\text{exec}}\right].
+\end{equation}
+The average return over a one-minute horizon is $0.2$ bps using the midpoint return, while the average for the executable return is $-2.6$ bps. The five-, 10-, and 30-minute horizons generate midpoint returns of $1.0$, $2.5$, and $5.9$,, respectively. At the same time, the five-, 10-, and 30minute horizons generate an executable return of $-1.9$, $-0.3$, and $3.1$ respectively. Using Equation \ref{eq:cost}, we would see that the average execution cost remains relatively constant at $2.8$ bps, regardless of investment horizon. 
+
+Recall the previously estimated regression coefficient, $\hat{\ beta}=5.59$. A $0.1$-unit increase in OFI corresponds to an estimated incremental midpoint return of $0.559$, which is smaller than the average execution cost of $2.9$ bps. The incremental predicted return is considerably smaller than the average execution cost, which illustrates why a positive predictive relationship between the OFI and midpoint returns does not always translate into economic profitability. However, longer horizons slightly improve average profitability.
+
+\section{Liquidity and Price}%
+  \label{sec:liquidity_price}
+
+The previous sections examined whether OFI contains predictive information about future price movements as well as the economic utility of price information relative to  transaction costs. However, the relationship between order flow and price movements cannot be fully understood without considering the market's underlying liquidity conditions. A large order flow imbalance does not necessarily produce a substantial price movement, as the magnitude of the price response depends on the market's ability to absorb directional trading pressure. We can examine this relationship by combining OFI with Kyle’s price-impact model.
+
+Recall the signed order flow for total classified trading volume from Equation \ref{eq:total_trading_signed}, we use this definition to express aggregate signed order flow as 
+
+\begin{equation}
+    \label{eq:aggregate_signed}
+    Q_t=OFI_t\left(V_t^+-V_t^-\right)
+\end{equation}
+Allowing Kyle's $\lambda$ to vary over time, we obtain the following relationship between price changes and aggregate signed over flow 
+
+\begin{equation}
+    \label{eq:price_change}
+    \Delta P_t=\alpha+\lambda_tQ_t+u_t
+\end{equation}
+Substituting the expression for aggregate signed order flow into the time-varying Kyle's $\lambda$ gives us the following:
+
+\begin{equation}
+        \Delta P_t
+        =
+        \alpha+
+        \underbrace{\lambda_t}_{\text{Inverse Depth}}\times
+        \underbrace{OFI_t}_{\text{Trading Pressure}}\times\quad
+        \underbrace{(V_t^{+}+V_t^{-})}_{\text{Total Volume}}
+        +u_t
+\end{equation}
+This equation shows that price movements depend on the interaction among three market microstructure components: directional trading pressure, aggregate trading volume, and market depth. In a highly liquid market, characterized by a relatively small \(\lambda_t\), substantial directional trading pressure can be absorbed without generating significant price movements. Conversely, during periods of elevated illiquidity, characterized by a relatively large \(\lambda_t\), an equivalent amount of signed order flow may generate substantially greater price impact. Furthermore, two trading intervals with identical normalized OFI may experience different price movements due to differences in aggregate trading volume.
+
+
+
+
+  
+
+
+  
