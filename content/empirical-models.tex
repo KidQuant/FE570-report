@@ -12,6 +12,13 @@ We previously mentioned the bid/ask spread, but not the quoted spread. The quote
 \end{equation}
 It may be a simple equation, but it fairly fundamental measure of market liquidity. It measures the implied cost of immediately transacting at the best available prices. The spread accounts for underlying market dynamics, such as transaction cost, market liquidity, inventory risk, and uncertainty.
 
+\begin{figure}[H]
+   \centering
+  \includegraphics[width=0.8\linewidth]{images/effective_quoted.png}
+\caption{Effective and quoted spread for AAPL on March 5th}
+\label{fig:effective_quoted}
+\end{figure}
+
 The effective spread measures the actual transaction cost incurred by a market participant relative to the prevailing midquote price immediately before a trade. Unlike the quoted spread, the effective spread incorporates the execution price of the transaction. Let $p_t$ be the actual transaction price at time $t$ and $q_t\in\lbrace-1,+1\rbrace$ be the trade direction. The effective spread is defined as 
 
 \begin{equation}
@@ -22,8 +29,7 @@ When buy trades execute above a midpoint and sell trades execute below it, it be
 \[
     S_t^E=2|p_t-m_t|
 \]
-
-
+The effective spread matters because it gives traders an empirical measure of transaction cost and market liquidity based on actual trade executions. The effective spread therefore provides a more direct measure of the execution cost liquidity consumers experience than the quoted spread alone. Figure \ref{fig:effective_quoted} shows both the quoted and effective spreads for AAPL on the March 5th session, illustrating what we should expect to see for both spreads. The quoted spread generally fluctuates between $2.0$ and $2.8$ bps, while the effective spread mostly ranges between $1.2$ and $1.8$ bps. We can also see how both spreads move together through most of the trading session, suggesting that changes in quoted liquidity are reflected in actual execution costs.
   
 \section{Trade-Based Liquidity Features}%
   \label{sec:liquidity_features}
@@ -33,7 +39,7 @@ Market liquidity refers to the ability of market participants to execute transac
 
 \subsection{Kyle's Lambda (\texorpdfstring{$\lambda$}{lambda})}
 
-Kyle's lambda $(\lambda)$, introduced by Albert Kyle (1985), is a market microstructure model in which market makers infer an asset's fundamental value from observed aggregate order flow. It quantifies how sensitive an asset's price is to buying and selling pressure and therefore measures market illiquidity. A large $\lambda$ implies that small trades generate large price changes, while a small $\lambda$ implies that trades generate small price changes. Traders care about Kyle's $\lambda$ because it indicates the ability to execute trades without significantly affecting prices. It also signals market depth, transaction costs, and information asymmetry.
+Kyle's lambda $(\lambda)$, introduced by Albert \textcite{kyle1985continuous}, is a market microstructure model in which market makers infer an asset's fundamental value from observed aggregate order flow. It quantifies how sensitive an asset's price is to buying and selling pressure and therefore measures market illiquidity. A large $\lambda$ implies that small trades generate large price changes, while a small $\lambda$ implies that trades generate small price changes. Traders care about Kyle's $\lambda$ because it indicates the ability to execute trades without significantly affecting prices. It also signals market depth, transaction costs, and information asymmetry.
 
 Let the aggregate signed order flow during interval $t$ be defined as
 
@@ -100,7 +106,7 @@ Figure \ref{fig:kyle_lambda} shows the sensitivity of prices to trading activity
 \subsection{Amihud Illiquidity Ratio}
   \label{sub:amihud}
 
-The Amihud Illiquidity (ILLIQ), introduced by Yakov Amihud  (2002), measures the absolute price return per unit of dollar trading volume. The underlying principle is that a highly liquid market should accommodate substantial trading activity without generating disproportionate price movements. A high ILLIQ suggests that small trading volume generates large price movements, indicating low liquidity. In contrast, a low ILLIQ suggests that large trading volume generates small price movements, indicating high liquidity. This ratio is an important market microstructure metric, as ILLIQ measures the price impact of trading activity and serves as a proxy for market liquidity and depth.
+The Amihud Illiquidity (ILLIQ), introduced by Yakov \textcite{amihud2002illiquidity}, measures the absolute price return per unit of dollar trading volume. The underlying principle is that a highly liquid market should accommodate substantial trading activity without generating disproportionate price movements. A high ILLIQ suggests that small trading volume generates large price movements, indicating low liquidity. In contrast, a low ILLIQ suggests that large trading volume generates small price movements, indicating high liquidity. This ratio is an important market microstructure metric, as ILLIQ measures the price impact of trading activity and serves as a proxy for market liquidity and depth.
 
 \begin{figure}[H]
  \centering
