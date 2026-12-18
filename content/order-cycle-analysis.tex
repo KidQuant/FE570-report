@@ -45,7 +45,7 @@ Here, we provide a sample visualization of our dataset. Figure \ref{fig:aapl_sum
 \label{fig:orders_per_hour_aapl}
 \end{figure}
 
-The bottom panel shows the bid-ask spread associated with the trading session in basis points.\footnote{Recall a basis point is measured as 1/100th of one percent.} It shows the bid-ask spread starting above 6 bps immediately after the open, with the high opening indicating greater uncertainty and lower liquidity during price discovery. This spike quickly falls to 2-3 bps as competition improves throughout the day. The bid-ask spread remains in this range for most of the day; however, it spikes near the close, signaling increased volatility. Figure \ref{fig:orders_per_hour_aapl} appears to confirm this. Aggressive market orders consume liquidity by crossing the spread, and if market orders are removed from the order book faster than the market maker can replace them, spreads can spike.
+The bottom panel shows the bid-ask spread associated with the trading session in basis points.\footnote{Recall a basis point is measured as 1/100th of one percent.} It shows the bid-ask spread starting above 6 bps immediately after the open, with the high opening indicating greater uncertainty and lower liquidity during price discovery. This spike quickly falls to 2-3 bps as competition improves throughout the day. The bid-ask spread remains in this range for most of the day; however, it spikes near the close, signaling increased volatility. Figure \ref{fig:orders_per_hour_aapl} appears to confirm this, it shows the number of limit orders throughout the trading session. Aggressive market orders consume liquidity by crossing the spread, and if market orders are removed from the order book faster than the market maker can replace them, spreads can spike.
 
 Another important time series component for equities involves serial dependence. We know empirically stock prices tend to be non-stationary, and behave like a random walk, which we can denote by,
 
@@ -78,13 +78,7 @@ We know empirically that prices have serial correlation with lagged values of th
 \label{fig:acf_aapl}
 \end{figure}
 
-Figure \ref{fig:acf_aapl} shows the autocorrelation function for AAPL for March 5th. The strongest results shows $\rho_p(1)=-0.1001$, which suggest adjacent orders have a modest negative relationship. The transaction occurs around an unobserved efficient midpoint, which we denote by the following
-
-\begin{equation}
-    \label{eq:midpoint}
-    P_t=M_t+\frac{S_t}{2}q_t
-\end{equation}
-where $S_t$ is the bid-ask spread and $q_t$ is the buyer initiated trade, where it is $+1$ for an ask and $-1$ for a bid. If the midpoint fails to change, a buyer can submit a new market order and trade at the ask, while the recorded transaction price will increase from the bid or the midpoint. A seller can submit a market order and trade at the bid, which lowers the recorded price even if the efficient midpoint has not changed substantially.
+Figure \ref{fig:acf_aapl} shows the autocorrelation function for AAPL for March 5th. The strongest results shows $\rho_p(1)=-0.639$, which shows how strongly a trade’s aggressor side (+1 buy / −1 sell) predicts the side of later trades. A high positive bar at lag 1 means buys tend to follow buys (and sells follow sells). The bars usually decay as the lag grows, which suggest short-run order-flow persistence.
 
 \section{Trade Classification}%
   \label{sec:trade_classification}

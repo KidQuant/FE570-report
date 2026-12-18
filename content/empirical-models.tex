@@ -1,6 +1,29 @@
 \chapter{Empirical Methods}
 \captionsetup[figure]{font=large}
 
+\section{Spreads}%
+  \label{sec:quoted}
+
+We previously mentioned the bid/ask spread, but not the quoted spread. The quoted spread, also known as the bid–ask spread, measures the difference between the lowest price at which a market participant is willing to sell an asset (best ask) and the highest price at which a market participant is willing to buy an asset (best bid). Let $a_t$ be the best ask price at time $t$, $b_t$ be the best bid price at time $t$ and $m_t$ be the midquote price at time $t$. The quoted spread is therefore
+
+\begin{equation}
+    \label{eq:quote_spread}
+    S_t^Q=a_t-b_t
+\end{equation}
+It may be a simple equation, but it fairly fundamental measure of market liquidity. It measures the implied cost of immediately transacting at the best available prices. The spread accounts for underlying market dynamics, such as transaction cost, market liquidity, inventory risk, and uncertainty.
+
+The effective spread measures the actual transaction cost incurred by a market participant relative to the prevailing midquote price immediately before a trade. Unlike the quoted spread, the effective spread incorporates the execution price of the transaction. Let $p_t$ be the actual transaction price at time $t$ and $q_t\in\lbrace-1,+1\rbrace$ be the trade direction. The effective spread is defined as 
+
+\begin{equation}
+    \label{eq:effective_spread}
+    S_t^E=2q_t(p_t-m_t)
+\end{equation}
+When buy trades execute above a midpoint and sell trades execute below it, it becomes
+\[
+    S_t^E=2|p_t-m_t|
+\]
+
+
   
 \section{Trade-Based Liquidity Features}%
   \label{sec:liquidity_features}
